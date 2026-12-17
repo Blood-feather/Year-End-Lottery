@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>年会报名</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}body{font-family:"Microsoft YaHei",sans-serif;background:#f7f7fb;color:#333}
+.wrap{max-width:400px;margin:0 auto;padding:30px 20px}h1{text-align:center;color:#e94560;margin-bottom:20px;font-size:1.6rem}
+.card{background:#fff;border-radius:12px;padding:24px;box-shadow:0 2px 12px rgba(0,0,0,.06);margin-bottom:16px}
+label{font-size:.9rem;display:block;margin-bottom:6px;color:#555}input[type=text]{width:100%;border:1px solid #ddd;border-radius:8px;padding:10px 12px;font-size:1rem;outline:none}input:focus{border-color:#e94560}
+.btn{width:100%;margin-top:12px;padding:12px;border:none;border-radius:8px;font-size:1rem;cursor:pointer;color:#fff;background:#e94560}
+.btn:disabled{opacity:.5}msg{display:block;margin-top:12px;font-size:.9rem}ok{color:#0f9b58}err{color:#dc3545}
+.status{font-size:.85rem;color:#888;line-height:1.8}
+</style></head>
+<body><div class="wrap"><h1>🎉 年会报名</h1>
+<div class="card"><label>姓名 *</label><input type="text" id="name" placeholder="请输入姓名" maxlength="20"></div>
+<div class="card"><label>部门（选填）</label><input type="text" id="dept" placeholder="如：市场部" maxlength="30"></div>
+<button class="btn" id="submitBtn" onclick="doRegister()">立即报名</button>
+<div msg="" id="msgBox"></div></div>
+<script>const API=location.origin;function show(t,c){const m=document.getElementById('msgBox');m.innerHTML=c?'<ok>'+t+'</ok>':'<err>'+t+'</err>';}async function doRegister(){const b=document.getElementById('submitBtn');b.disabled=true;b.textContent='提交中…';try{const r=await fetch(API+'/api/participants/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:document.getElementById('name').value.trim(),department:document.getElementById('dept').value.trim()})}); const d=await r.json(); if(d.error){show(d.error,false);show('请检查后重试',false);}else{show(d.message,true);document.getElementById('name').value='';document.getElementById('dept').value='';}}catch(e){show('网络异常，稍后再试',false);}finally{b.disabled=false;b.textContent='立即报名';}}</script>
+</body></html>

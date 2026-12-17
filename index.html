@@ -1,0 +1,1233 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>年会抽奖 - 大屏</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html{background:#0d0d18}
+body{font-family:"Microsoft YaHei","PingFang SC",sans-serif;background:transparent;color:#fff;font-weight:600;min-height:100vh;display:flex;flex-direction:column;overflow:hidden}
+#page-bg{position:fixed;inset:0;z-index:-1;background:#0d0d18;background-size:cover;background-position:center;background-repeat:no-repeat}
+#page-bg::after{content:'';position:absolute;inset:0;background:#000;opacity:var(--bg-dim,0);transition:opacity .2s}
+header{padding:20px 40px 8px;text-align:center;position:relative}
+h1{font-size:2.8rem;letter-spacing:.25em;background:linear-gradient(180deg,#fff6c0,#ffc93c 60%,#e8a800);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 40px rgba(255,201,60,.3)}
+.subtitle{margin-top:10px;font-size:1.2rem;font-weight:600;opacity:.8}
+.light{position:absolute;top:26px;right:44px;width:12px;height:12px;border-radius:50%;background:#ff4444;display:none;box-shadow:0 0 12px #ff4444;animation:pulse 1s infinite}
+.light.on{display:block}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:10px 30px}
+#prize-controls{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;max-width:92vw}
+.prize-btn{background:rgba(255,255,255,.07);color:#fff;border:2px solid rgba(255,255,255,.16);padding:14px 30px;border-radius:14px;font-size:1.35rem;font-weight:700;letter-spacing:.02em;font-family:inherit;cursor:pointer;transition:all .2s;position:relative}
+.prize-btn:hover{background:rgba(255,255,255,.14);transform:translateY(-2px)}
+.prize-btn.active{background:linear-gradient(135deg,#e94560,#c23152);border-color:#ff6b8a;transform:scale(1.06);box-shadow:0 8px 28px rgba(233,69,96,.45)}
+.prize-btn .order-badge{position:absolute;top:-10px;left:-10px;background:#ffc93c;color:#1a1a2e;width:25px;height:25px;border-radius:50%;font-size:.85rem;display:flex;align-items:center;justify-content:center;font-weight:700}
+.prize-btn .cnt{font-size:1rem;font-weight:600;opacity:.85;margin-left:6px}
+.prize-btn .done{color:#7fe89a;font-size:.9rem;font-weight:600;margin-left:6px}
+.action-btns{display:flex;gap:20px;margin-top:6px}
+.btn{border:none;cursor:pointer;font-family:inherit;transition:all .2s;font-weight:700}
+.draw-btn{background:linear-gradient(135deg,#0f9b58,#0b7a45);color:#fff;padding:17px 54px;border-radius:14px;font-size:1.4rem;letter-spacing:.12em;min-width:240px;box-shadow:0 8px 24px rgba(15,155,88,.35)}
+.draw-btn:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 12px 30px rgba(15,155,88,.5)}
+.draw-btn.running{background:linear-gradient(135deg,#dc3545,#a71d2a);box-shadow:0 8px 24px rgba(220,53,69,.35)}
+.draw-btn.running:hover:not(:disabled){box-shadow:0 12px 30px rgba(220,53,69,.5)}
+.draw-btn:disabled{opacity:.45;cursor:not-allowed}
+.winners-box{width:min(78vw,1050px);min-height:230px;max-height:34vh;overflow-y:auto;background:rgba(255,255,255,.045);border-radius:20px;padding:26px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.09)}
+.winners-box .hint{opacity:.45;font-size:1.15rem}
+.winner-card{background:linear-gradient(135deg,#ffd700,#ffaa00);color:#1a1a2e;padding:14px 26px;border-radius:12px;font-size:1.45rem;font-weight:700;animation:pop .45s cubic-bezier(.34,1.56,.64,1);box-shadow:0 6px 20px rgba(255,170,0,.35)}
+.winner-card small{font-size:.85rem;font-weight:400;opacity:.75;margin-left:6px}
+@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+/* ---------- 设置面板：活动名称 / 手机报名 ---------- */
+.s-block{margin-bottom:16px}
+.s-label{display:block;font-size:.82rem;opacity:.62;margin-bottom:8px;letter-spacing:1px}
+.s-label-list{margin:2px 0 10px}
+.s-input{flex:1;width:100%;padding:11px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff;font-size:.95rem;font-family:inherit;outline:none}
+.s-input:focus{border-color:rgba(255,201,60,.7);background:rgba(255,255,255,.1)}
+.s-input-ro{opacity:.82;font-family:Consolas,monospace;font-size:.84rem;cursor:text}
+.s-row{display:flex;gap:8px;align-items:center}
+.s-hint{font-size:.76rem;opacity:.45;margin-top:8px;line-height:1.6}
+.s-hint-strong{color:#ffd479;opacity:.95;font-weight:600;letter-spacing:0}
+.s-row-wrap{flex-wrap:wrap;row-gap:8px}
+.s-textarea{min-height:96px;resize:vertical;line-height:1.6;font-family:inherit;letter-spacing:0;white-space:pre}
+/* ---------- 页面背景设置 ---------- */
+.bg-swatches{display:flex;flex-wrap:wrap;gap:8px}
+.bg-swatch{width:52px;height:34px;border-radius:9px;border:2px solid rgba(255,255,255,.18);cursor:pointer;transition:all .18s;padding:0}
+.bg-swatch:hover{transform:translateY(-2px)}
+.bg-swatch.active{border-color:#ffc93c;box-shadow:0 0 0 2px rgba(255,201,60,.28)}
+.bg-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.bg-color{width:46px;height:34px;padding:0;border:1px solid rgba(255,255,255,.2);border-radius:9px;background:rgba(255,255,255,.07);cursor:pointer}
+.bg-range-row{display:flex;align-items:center;gap:10px;margin-top:10px}
+.bg-range-row input[type=range]{flex:1;min-width:80px;accent-color:#ffc93c}
+.bg-dim-val{font-size:.76rem;opacity:.55;min-width:38px;text-align:right;flex:0 0 auto}
+.bg-preview{height:58px;border-radius:10px;border:1px solid rgba(255,255,255,.15);margin-top:10px;background-size:cover;background-position:center;position:relative;overflow:hidden}
+.bg-preview::after{content:'';position:absolute;inset:0;background:#000;opacity:var(--bg-dim,0)}
+.btn-reset-draw{background:transparent;color:#ff8a8a;border:1px solid rgba(255,138,138,.35)}
+.btn-reset-draw:hover{background:rgba(255,138,138,.12)}
+/* 停止→揭晓过渡：滚动中的临时名字先淡出，再显示揭晓占位，最后真名一次性弹入 */
+#winner-area{transition:opacity .16s ease,filter .16s ease,transform .16s ease}
+#winner-area.dissolving{opacity:.05;filter:blur(3px);transform:scale(.985)}
+#winner-area .reveal-hint{opacity:.6;font-size:1.1rem;letter-spacing:3px;animation:pulse 1.1s ease-in-out infinite}
+.status-bar{display:flex;gap:26px;font-size:1.05rem;font-weight:600;opacity:.75;flex-wrap:wrap;justify-content:center}
+footer{padding:14px 40px 20px;text-align:center;font-size:.95rem;font-weight:600;opacity:.7}
+.addr{font-family:monospace;display:inline-block;background:rgba(255,255,255,.05);padding:8px 18px;border-radius:10px;margin:0 6px}
+.results-link{color:#ffc93c;cursor:pointer;text-decoration:none;margin-left:18px;border-bottom:1px dashed rgba(255,201,60,.5)}
+.toolbar{position:absolute;top:24px;left:40px;display:flex;gap:10px}
+.icon-btn{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);color:#fff;padding:8px 16px;border-radius:10px;font-size:.9rem;cursor:pointer;font-family:inherit;transition:all .2s}
+.icon-btn:hover{background:rgba(255,255,255,.16)}
+/* 设置面板 */
+#settings-mask{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;z-index:100;backdrop-filter:blur(4px)}
+#settings-mask.open{display:flex}
+.settings-panel{background:#1f1f33;border-radius:18px;padding:0;width:min(720px,92vw);max-height:86vh;display:flex;flex-direction:column;overflow:hidden;border:1px solid rgba(255,255,255,.12);box-shadow:0 24px 70px rgba(0,0,0,.6)}
+.settings-panel h2{padding:24px 32px 8px;margin:0;flex:0 0 auto}
+.settings-body{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;padding:0 32px 6px}
+.settings-panel h2{font-size:1.35rem;margin-bottom:6px;color:#ffc93c;padding:24px 32px 8px;margin:0;flex:0 0 auto}
+.settings-tip{font-size:.82rem;opacity:.55;margin-bottom:18px}
+.first-run-banner{margin-bottom:14px;padding:10px 14px;border-radius:10px;font-size:.85rem;line-height:1.5;
+  background:rgba(255,196,84,.12);border:1px solid rgba(255,196,84,.45);color:#ffd98a}
+.prize-list{flex:0 0 auto;display:flex;flex-direction:column;gap:10px;padding-right:6px;margin-bottom:16px}
+.prize-row{display:grid;grid-template-columns:40px minmax(0,1fr) 88px auto;gap:10px;align-items:center;background:rgba(255,255,255,.045);padding:10px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.07)}
+.prize-row .idx{text-align:center;font-weight:700;color:#ffc93c;font-size:1rem}
+.prize-row .nm{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:#fff;padding:9px 12px;border-radius:8px;font-size:1rem;font-family:inherit;width:100%}
+.prize-row input[type=number]{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:#fff;padding:9px 6px;border-radius:8px;font-size:1rem;font-family:inherit;width:100%;min-width:0;text-align:center}
+.prize-row .nm{min-width:0}
+.prize-row .ops{display:flex;gap:6px;justify-content:flex-end;flex:0 0 auto;white-space:nowrap}
+.mini-btn{min-width:30px;height:30px;padding:0 8px;border-radius:8px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.06);color:#fff;cursor:pointer;font-size:.85rem;line-height:1;transition:all .15s;white-space:nowrap}
+.mini-btn:hover:not(:disabled){background:rgba(255,255,255,.18)}
+.mini-btn:disabled{opacity:.25;cursor:not-allowed}
+.mini-btn.del:hover{background:#a71d2a;border-color:#dc3545}
+@media (max-width:600px){
+  .settings-panel{width:min(720px,94vw);max-height:90vh}
+  .settings-panel h2{padding:18px 16px 6px;font-size:1.2rem}
+  .settings-body{padding:0 16px 4px}
+  .settings-actions{flex-wrap:wrap;padding:12px 16px 16px;gap:10px}
+  .left-actions{flex-wrap:wrap;gap:8px}
+  .panel-btn{padding:10px 16px;font-size:.9rem}
+  .prize-list{padding-right:2px;margin-bottom:12px}
+  .prize-row{grid-template-columns:28px minmax(0,1fr) 64px;grid-template-areas:"idx nm cnt" "ops ops ops";row-gap:8px;padding:10px 12px;gap:8px}
+  .prize-row .idx{grid-area:idx;font-size:.92rem}
+  .prize-row .nm{grid-area:nm;font-size:.94rem;padding:8px 10px}
+  .prize-row input[type=number]{grid-area:cnt;font-size:.94rem;padding:8px 2px}
+  .prize-row .ops{grid-area:ops;justify-content:flex-start;gap:8px}
+  .mini-btn{height:32px;min-width:38px;font-size:.85rem}
+}
+@media (max-width:380px){
+  .settings-panel h2{padding:16px 12px 4px}
+  .settings-body{padding:0 12px 4px}
+  .settings-actions{padding:10px 12px 14px}
+  .prize-row{grid-template-columns:22px minmax(0,1fr) 56px;gap:6px}
+}
+.settings-actions{display:flex;gap:12px;justify-content:space-between;align-items:center;flex:0 0 auto;padding:14px 32px 20px;border-top:1px solid rgba(255,255,255,.1);background:#1f1f33}
+.left-actions{display:flex;gap:10px}
+.panel-btn{padding:11px 24px;border-radius:10px;border:none;cursor:pointer;font-size:.95rem;font-family:inherit;font-weight:600;transition:all .2s}
+.btn-add{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.2)}
+.btn-add:hover{background:rgba(255,255,255,.2)}
+.btn-reset-prize{background:transparent;color:#ff8a8a;border:1px solid rgba(255,138,138,.35)}
+.btn-reset-prize:hover{background:rgba(255,138,138,.12)}
+.btn-cancel{background:rgba(255,255,255,.08);color:#fff}
+.btn-save{background:linear-gradient(135deg,#0f9b58,#0b7a45);color:#fff;box-shadow:0 6px 18px rgba(15,155,88,.3)}
+.btn-save:hover{transform:translateY(-1px)}
+/* ---------- 管理口令登录 ---------- */
+#login-mask{position:fixed;inset:0;background:rgba(6,6,12,.97);display:none;align-items:center;justify-content:center;z-index:300;backdrop-filter:blur(6px)}
+#login-mask.open{display:flex}
+.login-panel{background:#1b1b2e;border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:34px 36px;width:min(420px,90vw);display:flex;flex-direction:column;gap:14px;box-shadow:0 24px 70px rgba(0,0,0,.65);text-align:center}
+.login-title{font-size:1.4rem;font-weight:700;color:#ffc93c}
+.login-tip{font-size:.84rem;opacity:.6;line-height:1.6}
+.login-panel .s-input{text-align:center;letter-spacing:6px;font-size:1.2rem}
+.login-btn{width:100%;padding:12px 0}
+.login-err{font-size:.82rem;color:#ff8a8a;min-height:18px}
+.toast{position:fixed;top:28px;left:50%;transform:translateX(-50%);background:rgba(15,155,88,.95);color:#fff;padding:13px 32px;border-radius:10px;font-size:1rem;opacity:0;transition:opacity .3s;z-index:200;pointer-events:none}
+.toast.show{opacity:1}
+.toast.err{background:rgba(220,53,69,.95)}
+/* ---------- 已抽完奖项 · 中奖名单 ---------- */
+.prize-btn.finished{opacity:.72;border-color:rgba(127,232,154,.5)}
+.prize-btn.finished:hover{opacity:.92}
+.prize-btn.viewing{background:rgba(127,232,154,.16);border-color:rgba(127,232,154,.85);opacity:1}
+.winners-box.showing{max-height:52vh;align-items:flex-start;justify-content:flex-start;overflow-y:auto}
+.winners-panel{width:100%;display:flex;flex-direction:column;gap:14px;padding:0}
+.winners-title{flex:0 0 auto;text-align:center;font-size:1.5rem;font-weight:700;color:#ffc93c;letter-spacing:2px}
+.winners-sub{display:block;margin-top:8px;font-size:.85rem;font-weight:400;color:rgba(255,255,255,.62);letter-spacing:0}
+.winners-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;align-content:start}
+.winners-grid .winner-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:14px 8px;font-size:1.2rem;animation:none;opacity:1;transform:none}
+.winners-grid .winner-card .w-name{font-weight:700}
+.winners-grid .winner-card .w-dept{font-size:.88rem;font-weight:600;opacity:.85}
+    .au-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+    .au-check{display:flex;align-items:center;gap:6px;font-size:.86rem;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);padding:7px 11px;border-radius:9px;cursor:pointer;user-select:none}
+    .au-check input{width:15px;height:15px;accent-color:#ffc93c;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="page-bg"></div>
+<header>
+  <div class="light" id="running-light"></div>
+  <div class="toolbar">
+    <button class="icon-btn" onclick="openSettings()">⚙ 设置</button>
+  </div>
+  <h1 id="main-title">🎉 年会抽奖 🎉</h1>
+  <div class="subtitle" id="subtitle-text">加载中...</div>
+</header>
+<main>
+  <div id="prize-controls"></div>
+  <div class="action-btns">
+    <button class="btn draw-btn" id="draw-btn" onclick="toggleDraw()" title="点击或按空格键开始 / 停止抽奖">开 始</button>
+  </div>
+  <div class="winners-box" id="winner-area"><span class="hint">选择奖项后点击「开始」</span></div>
+  <div class="status-bar" id="status-bar"></div>
+</main>
+<footer>
+  <a class="results-link" href="results.html" target="_blank" style="margin-left:0">查看中奖名单 →</a>
+</footer>
+
+<div id="settings-mask" onclick="if(event.target===this)closeSettings()">
+  <div class="settings-panel">
+    <h2>设置</h2>
+    <div class="settings-body">
+    <div class="settings-tip">「人数」即该奖项的总名额，也就是需要抽出的次数（每次抽 1 人）；抽满后自动结束。可修改奖项名称、人数，并用上下箭头调整抽奖顺序（从上到下依次抽取）。</div>
+    <div class="s-block">
+      <label class="s-label" for="evt-title">活动名称（大屏标题）</label>
+      <input id="evt-title" class="s-input" maxlength="30" placeholder="例如：2026 年公司年会抽奖">
+    </div>
+    <div class="s-block">
+      <label class="s-label">抽奖页面背景（大屏首页）</label>
+      <div class="bg-swatches" id="bg-swatches"></div>
+      <div class="bg-tools">
+        <button class="mini-btn" onclick="pickBgImage()">上传背景图</button>
+        <input type="color" id="bg-color" class="bg-color" value="#101020" title="自定义底色">
+        <button class="mini-btn" onclick="useBgColor()">用此颜色</button>
+        <button class="mini-btn" onclick="clearBg()">恢复默认</button>
+        <input type="file" id="bg-file" accept="image/*" style="display:none" onchange="readBgFile(this)">
+      </div>
+      <div class="bg-range-row">
+        <span class="s-hint" style="margin:0">暗化</span>
+        <input type="range" id="bg-dim" min="0" max="80" step="5" value="0" oninput="onBgDim(this.value)">
+        <span class="bg-dim-val" id="bg-dim-val">0%</span>
+      </div>
+      <div class="bg-preview" id="bg-preview"></div>
+      <div class="s-hint">色卡一键切换；上传的图片只要不超过约 18MB 就按原图保存（最高 3840 宽，投影更清晰），刷新/重启后依然生效。背景太亮、文字看不清时把「暗化」调大。手机报名页和中奖名单页不受影响。</div>
+      <div class="s-hint" style="border-left:3px solid rgba(255,196,0,.6);padding-left:8px">投屏清晰度提示：① 背景图用 1920×1080 以上的原图（有 3840×2160 更好），别用手机截图当背景；② 大屏浏览器按 F11 全屏，并按 Ctrl+0 把缩放重置为 100%，非 100% 缩放会让整页发虚；③ 电脑输出分辨率要和投影机/大屏的物理分辨率一致（常见 1920×1080），不一致会被拉伸模糊。</div>
+    </div>
+        <div class="s-block">
+      <label class="s-label">抽奖音效与背景音乐（大屏首页）</label>
+      <div class="au-row">
+        <label class="au-check"><input type="checkbox" id="au-roll" onchange="onAuToggle('roll', this.checked)"> 滚动音效</label>
+        <label class="au-check"><input type="checkbox" id="au-win" onchange="onAuToggle('win', this.checked)"> 中奖揭晓音效</label>
+        <button class="mini-btn" onclick="previewSfx()">试听</button>
+      </div>
+      <div class="bg-range-row">
+        <span class="s-hint">音量</span>
+        <input type="range" id="au-vol" min="0" max="100" step="5" value="70" oninput="onAuVolume(this.value)">
+        <span class="bg-dim-val" id="au-vol-val">70%</span>
+      </div>
+      <div class="au-row">
+        <button class="mini-btn" onclick="pickBgm()">选择背景音乐</button>
+        <button class="mini-btn" id="au-bgm-btn" onclick="toggleBgm()">播放背景音乐</button>
+        <button class="mini-btn" onclick="clearBgm()">清除音乐</button>
+        <input type="file" id="au-bgm-file" accept="audio/*" style="display:none" onchange="readBgmFile(this)">
+      </div>
+      <div class="s-hint" id="au-bgm-hint">未设置背景音乐，可上传 mp3/wav/ogg</div>
+      <div class="s-hint">滚动与揭晓音效由浏览器实时合成，断网也能响；背景音乐随大屏循环播放，建议 3 分钟内、8MB 以内。手机报名页不受影响。</div>
+    </div>
+<div class="s-block">
+      <label class="s-label" for="admin-pin">管理口令（进入控制台、抽奖、改设置都需要）</label>
+      <input id="admin-pin" class="s-input" maxlength="20" autocomplete="off" placeholder="留空=不修改；填写 4-20 位新口令">
+      <div class="s-hint s-hint-strong" id="pin-first" style="display:none"></div>
+      <div class="s-hint" id="pin-hint">员工扫码只能打开报名页；打开首页必须先输入口令，才看得到抽奖按钮。</div>
+    </div>
+    <div class="s-block">
+      <label class="s-label" for="reg-link">手机报名入口</label>
+      <div class="s-row">
+        <input id="reg-link" class="s-input s-input-ro" readonly>
+        <button class="mini-btn" onclick="copyRegLink()">复制</button>
+        <button class="mini-btn" onclick="openRegLink()">打开</button>
+      </div>
+      <div class="s-hint" id="reg-hint">手机与电脑连同一网络时，用此地址填写姓名部门即可报名。</div>
+    </div>
+    <div class="s-block">
+      <label class="s-label" for="addr-link">访问地址（首页地址，也是报名入口的根地址）</label>
+      <div class="s-row">
+        <input id="addr-link" class="s-input s-input-ro" readonly>
+        <button class="mini-btn" onclick="copyAddrLink()">复制</button>
+      </div>
+      <div class="s-hint" id="addr-list">加载中...</div>
+    </div>
+    <div class="s-block">
+      <label class="s-label" for="import-text">名单批量导入（每行一人：姓名,部门）</label>
+      <textarea id="import-text" class="s-input s-textarea" rows="4" placeholder="张三,技术部&#10;李四,市场部&#10;也可由 Excel/记事本导出 txt、csv 后点「选择文件」直接读取"></textarea>
+      <div class="s-row s-row-wrap" style="margin-top:8px">
+        <button class="mini-btn" onclick="pickImportFile()">选择文件</button>
+        <input id="import-file" type="file" accept=".txt,.csv,text/plain,text/csv" style="display:none" onchange="readImportFile(this)">
+        <button class="mini-btn" onclick="doImport()">导入名单</button>
+        <button class="mini-btn" onclick="clearImportText()">清空</button>
+        <span class="s-hint" id="import-hint" style="margin:0">当前名单 0 人</span>
+      </div>
+      <div class="s-hint">支持逗号、中文逗号、制表符或空格分隔；同名同部门会自动跳过。导入立即生效，不必点保存。</div>
+    </div>
+    <div class="s-label s-label-list">奖项设置</div>
+    <div class="prize-list" id="prize-list"></div>
+    </div>
+    <div class="settings-actions">
+      <div class="left-actions">
+        <button class="panel-btn btn-add" onclick="addPrizeRow()">+ 添加奖项</button>
+        <button class="panel-btn btn-reset-prize" onclick="resetPrizes()">恢复默认</button>
+        <button class="panel-btn btn-reset-draw" onclick="resetDraw()">重置抽奖</button>
+      </div>
+      <div class="left-actions">
+        <button class="panel-btn btn-cancel" onclick="closeSettings()">取消</button>
+        <button class="panel-btn btn-save" onclick="savePrizes()">保存设置</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="login-mask" class="open">
+  <div class="login-panel">
+    <div class="login-title">🔒 抽奖控制台</div>
+    <div class="login-tip">请输入管理口令。员工报名请打开报名链接，不需要口令。</div>
+    <input id="login-pin" class="s-input" maxlength="20" autocomplete="off" placeholder="管理口令"
+           onkeydown="if(event.key==='Enter'){doLogin();}">
+    <button class="panel-btn btn-save login-btn" onclick="doLogin()">进入</button>
+    <div class="login-err" id="login-err"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const API = location.origin;
+let prizes = [], cur = null, running = false, names = [], editRows = [], stopping = false;
+let viewingPrize = null;   // 正在查看中奖名单的奖项 id（已抽完的奖项）
+let currentTitle = '年会抽奖';
+let lanBase = '';   // 局域网访问基址，用于生成手机报名链接
+
+/* ---------- 管理口令：控制台入口保护 ---------- */
+const PIN_KEY = 'lottery_admin_pin';
+function getPin(){ try{ return localStorage.getItem(PIN_KEY) || ''; }catch(e){ return ''; } }
+function setPin(v){ try{ localStorage.setItem(PIN_KEY, v); }catch(e){} }
+function clearPin(){ try{ localStorage.removeItem(PIN_KEY); }catch(e){} }
+function showLogin(msg){
+  const m = document.getElementById('login-mask');
+  if(m) m.classList.add('open');
+  const err = document.getElementById('login-err');
+  if(err) err.textContent = msg || '';
+  const el = document.getElementById('login-pin');
+  if(el){ el.value = ''; setTimeout(()=>{ try{ el.focus(); }catch(e){} }, 120); }
+}
+function hideLogin(){ document.getElementById('login-mask').classList.remove('open'); }
+// 所有请求统一带上管理口令；遇到 401 立即回到口令输入层
+function apiFetch(url, opts){
+  opts = opts || {};
+  const h = Object.assign({}, opts.headers || {});
+  const pin = getPin();
+  if(pin) h['X-Admin-Pin'] = pin;
+  opts.headers = h;
+  return fetch(url, opts).then(r=>{
+    if(r.status === 401 && !opts.__silent) showLogin('请先输入管理口令');
+    return r;
+  });
+}
+async function verifyPin(pin){
+  try{
+    const r = await fetch(API+'/api/auth', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({pin: pin})});
+    return r.ok;
+  }catch(e){ return false; }
+}
+async function doLogin(){
+  const el = document.getElementById('login-pin');
+  const err = document.getElementById('login-err');
+  const v = ((el && el.value) || '').trim();
+  if(!v){ if(err) err.textContent = '请输入管理口令'; return; }
+  if(err) err.textContent = '校验中...';
+  const ok = await verifyPin(v);
+  if(!ok){ if(err) err.textContent = '口令不正确，请重试'; return; }
+  setPin(v);
+  hideLogin();
+  if(err) err.textContent = '';
+  await init();
+}
+function copyAddrLink(){
+  const v = (document.getElementById('addr-link')||{}).value || '';
+  if(!v){ toast('暂无可用地址', true); return; }
+  let ok = false;
+  if(navigator.clipboard && window.isSecureContext){
+    navigator.clipboard.writeText(v).then(()=>toast('访问地址已复制')).catch(()=>{});
+    return;
+  }
+  ok = legacyCopy(v);
+  toast(ok ? '访问地址已复制' : '复制失败，请手动选择复制', !ok);
+}
+
+function toast(msg, isErr){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (isErr ? ' err' : '');
+  setTimeout(()=>{ t.className = 'toast'; }, 2200);
+}
+
+async function loadPrizes(){
+  prizes = await apiFetch(API+'/api/prizes').then(r=>r.json());
+  renderPrizes();
+}
+async function loadStatus(){
+  const s = await apiFetch(API+'/api/status').then(r=>r.json());
+  document.getElementById('subtitle-text').innerHTML =
+    `参与 ${s.total_participants} 人　|　剩余 ${s.available_count} 人　|　已中奖 ${s.drawn_count} 人` +
+    `<span style="opacity:.55;font-size:.85em">　·　已中奖者不再参与抽奖</span>`;
+  document.getElementById('running-light').classList.toggle('on', s.is_running);
+  document.getElementById('status-bar').innerHTML =
+    `<span>🏆 共 ${s.prize_count} 个奖项</span>` +
+    `<span>👥 可抽 <b style="color:#7fe89a">${s.available_count}</b> 人</span>` +
+    (s.drawn_count > 0
+      ? `<span style="color:#ffc93c">🎖 已中奖 ${s.drawn_count} 人（自动移出抽奖池）</span>`
+      : '');
+  const addrs = Array.isArray(s.addresses) ? s.addresses : [];
+  const lan = addrs.map(a=>a[0]).filter(u=>!/127\.0\.0\.1|localhost/.test(u));
+  lanBase = lan.length ? lan[0] : '';
+  const addrInput = document.getElementById('addr-link');
+  if(addrInput) addrInput.value = addrs.length ? addrs[0][0] : '';
+  const addrListEl = document.getElementById('addr-list');
+  if(addrListEl){
+    addrListEl.innerHTML = addrs.length
+      ? addrs.map(a=>`<div><span style="opacity:.6">${a[1]}</span>　${a[0]}</div>`).join('')
+      : '未探测到可用地址';
+  }
+  if(s.is_running && !running){ running = true; setButtons(true); }
+  return s;
+}
+async function loadNames(){
+  const list = await apiFetch(API+'/api/participants').then(r=>r.json());
+  names = list.map(p=>p.name).filter(Boolean);
+  refreshImportHint();
+}
+
+function renderPrizes(){
+  const c = document.getElementById('prize-controls');
+  c.innerHTML = '';
+  if(!prizes.length){
+    c.innerHTML = '<span style="opacity:.5">尚未配置奖项，请点击左上角「奖项设置」添加</span>';
+    return;
+  }
+  prizes.forEach((p,i)=>{
+    const b = document.createElement('button');
+    const done = p.drawn || 0;
+    const remain = p.count - done;
+    const finished = remain <= 0;
+    b.className = 'prize-btn'
+      + (cur === p.id ? ' active' : '')
+      + (finished ? ' finished' : '')
+      + (viewingPrize === p.id ? ' viewing' : '');
+    let tag = done ? `<span class="done">已抽${done}/${p.count}</span>` : '';
+    if(finished) tag = `<span class="done" style="color:#7fe89a">✓已完成 · 查看名单</span>`;
+    b.innerHTML = `<span class="order-badge">${i+1}</span>${p.level}<span class="cnt">${p.count}人</span>` + tag;
+    b.onclick = ()=>{
+      if(running) return;
+      if(finished){ showPrizeWinners(p); return; }
+      cur = p.id;
+      viewingPrize = null;
+      renderPrizes();
+      document.getElementById('winner-area').innerHTML = '<span class="hint">已选择「'+p.level+'」，点击「开始」或按空格键开始</span>';
+    };
+    c.appendChild(b);
+  });
+}
+
+// 已抽完的奖项：展示该奖项中奖名单，不可再抽
+async function showPrizeWinners(p){
+  cur = null;
+  viewingPrize = p.id;
+  renderPrizes();
+  const area = document.getElementById('winner-area');
+  area.classList.add('showing');
+  area.innerHTML = '<span class="hint">正在加载「'+p.level+'」中奖名单...</span>';
+  try{
+    const [all, plist] = await Promise.all([
+      apiFetch(API+'/api/results').then(r=>r.json()),
+      apiFetch(API+'/api/participants').then(r=>r.json())
+    ]);
+    const mp = {};
+    plist.forEach(x=>{ mp[x.id] = {name:x.name||'', dept:x.department||''}; });
+    const list = all.filter(r=>r.prize_id === p.id);
+    if(!list.length){
+      area.innerHTML = '<span class="hint">「'+p.level+'」暂无中奖记录</span>';
+      return;
+    }
+    let html = '<div class="winners-panel">'
+      + '<div class="winners-title">🏆 '+p.level+' 中奖名单　共 '+list.length+' 人'
+      + '<span class="winners-sub">该奖项已抽完，不能再抽 · 选择其他奖项继续</span></div>'
+      + '<div class="winners-grid">';
+    list.forEach(w=>{
+      const info = mp[w.participant_id] || {name:w.participant_id, dept:''};
+      html += '<div class="winner-card static"><div class="w-name">'+info.name+'</div>'
+            + (info.dept ? '<div class="w-dept">'+info.dept+'</div>' : '')
+            + '</div>';
+    });
+    html += '</div></div>';
+    area.innerHTML = html;
+  }catch(e){
+    area.innerHTML = '<span class="hint">名单加载失败，请检查服务是否运行</span>';
+  }
+}
+
+function setButtons(isRunning){
+  const b = document.getElementById('draw-btn');
+  if(!b) return;
+  b.classList.toggle('running', !!isRunning);
+  b.textContent = isRunning ? '停 止' : '开 始';
+  b.disabled = !!stopping;
+}
+
+function toggleDraw(){
+  if(running) stopDraw(); else startDraw();
+}
+
+/* ---------- 空格键开始 / 停止 ---------- */
+let spaceHintAt = 0;
+function maskOpen(id){
+  const el = document.getElementById(id);
+  return !!(el && el.classList.contains('open'));
+}
+// 输入类控件聚焦时不抢空格（口令框、活动名称、批量导入文本框等）
+function isTypingTarget(el){
+  if(!el) return false;
+  const tag = (el.tagName || '').toUpperCase();
+  if(tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+  return !!el.isContentEditable;
+}
+function onSpaceKey(e){
+  if(e.code !== 'Space' && e.key !== ' ') return;
+  if(e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  if(isTypingTarget(e.target)) return;
+  // 焦点在按钮上时交给浏览器原生 click，避免与 toggleDraw 双触发
+  if(e.target && (e.target.tagName || '').toUpperCase() === 'BUTTON') return;
+  if(maskOpen('login-mask') || maskOpen('settings-mask')) return;
+
+  if(stopping){ e.preventDefault(); return; }   // 正在揭晓，忽略
+  if(running){ e.preventDefault(); toggleDraw(); return; }
+  if(!cur){
+    // 未选中奖项：不抢空格（保留页面滚动），只给一次轻提示
+    const now = Date.now();
+    if(now - spaceHintAt > 1500){
+      spaceHintAt = now;
+      toast(viewingPrize ? '该奖项已抽完，请选择其他奖项' : '请先选择一个奖项', true);
+    }
+    return;
+  }
+  e.preventDefault();
+  toggleDraw();
+}
+document.addEventListener('keydown', onSpaceKey);
+
+let scrollTimer = null;
+async function startDraw(){
+  if(!cur){
+    toast(viewingPrize ? '该奖项已抽完，请选择其他奖项' : '请先选择一个奖项', true);
+    return;
+  }
+  if(running) return;
+  try{
+    const resp = await apiFetch(API+'/api/draw/'+cur, {method:'POST'});
+    const data = await resp.json();
+    if(!resp.ok){ toast(data.error || '无法开始抽奖', true); return; }
+    running = true;
+    setButtons(true);
+    document.getElementById('running-light').classList.add('on');
+    document.getElementById('winner-area').classList.remove('showing');
+    document.getElementById('winner-area').innerHTML = '<span class="hint">抽奖进行中...</span>';
+    unlockAudio();
+    startScroll();
+  }catch(e){ toast('网络异常，请检查服务是否运行', true); }
+}
+
+/* ---------- 抽奖音效与背景音乐 ---------- */
+let audioState = {roll:true, win:true, bgm:false, volume:70, bgm_data:'', bgm_name:'', bgm_loop:true};
+let actx = null, bgmEl = null, bgmArmed = false, bgmArmBound = false, tickGate = 0;
+
+function ac(){
+  if(actx){
+    if(actx.state === 'suspended'){ try{ actx.resume(); }catch(e){} }
+    return actx;
+  }
+  try{
+    const AC = window.AudioContext || window.webkitAudioContext;
+    actx = AC ? new AC() : null;
+  }catch(e){ actx = null; }
+  return actx;
+}
+function unlockAudio(){
+  const c = ac();
+  if(c && c.state === 'suspended'){ try{ c.resume(); }catch(e){} }
+}
+function sfxVol(){
+  const v = parseInt(audioState.volume, 10);
+  return Math.max(0, Math.min(100, isNaN(v) ? 70 : v)) / 100;
+}
+function tone(freq, start, dur, opts){
+  const c = ac(); if(!c) return;
+  opts = opts || {};
+  const peak = sfxVol() * (opts.gain || 0.2);
+  if(peak <= 0) return;
+  const t0 = c.currentTime + (start || 0);
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = opts.type || 'sine';
+  o.frequency.setValueAtTime(freq, t0);
+  if(opts.to) o.frequency.exponentialRampToValueAtTime(Math.max(30, opts.to), t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t0 + Math.min(0.03, dur / 3));
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(c.destination);
+  o.start(t0); o.stop(t0 + dur + 0.03);
+}
+/* 滚动时每 120ms 一记“哒”，避免 60ms 过密刺耳 */
+function playTick(){
+  if(!audioState.roll || sfxVol() <= 0) return;
+  tickGate = (tickGate + 1) % 2;
+  if(tickGate) return;
+  tone(1180, 0, 0.05, {type:'square', gain:0.07});
+  tone(1620, 0.012, 0.04, {type:'triangle', gain:0.05});
+}
+/* 停止滚动时的下滑音 */
+function playStop(){
+  if(!audioState.roll || sfxVol() <= 0) return;
+  tone(920, 0, 0.18, {type:'sawtooth', gain:0.10, to:230});
+}
+/* 中奖揭晓的上行琶音 + 长尾 */
+function playWin(){
+  if(!audioState.win || sfxVol() <= 0) return;
+  [523.25, 659.25, 783.99, 1046.5].forEach((f, i)=> tone(f, i * 0.09, 0.5, {type:'sine', gain:0.22}));
+  tone(1318.5, 0.36, 0.9, {type:'triangle', gain:0.12});
+}
+function previewSfx(){
+  unlockAudio();
+  const keepRoll = audioState.roll;
+  audioState.roll = true;
+  playTick();
+  audioState.roll = keepRoll;
+  setTimeout(playWin, 260);
+}
+function ensureBgm(){
+  if(!bgmEl){
+    bgmEl = new Audio();
+    bgmEl.loop = true;
+    bgmEl.preload = 'auto';
+  }
+  return bgmEl;
+}
+function stopBgm(){
+  if(!bgmEl) return;
+  try{ bgmEl.pause(); }catch(e){}
+}
+function armBgmOnce(){
+  if(bgmArmBound) return;
+  bgmArmBound = true;
+  const fn = ()=>{
+    document.removeEventListener('pointerdown', fn);
+    document.removeEventListener('keydown', fn);
+    bgmArmBound = false;
+    if(audioState.bgm && audioState.bgm_data) applyBgm();
+  };
+  document.addEventListener('pointerdown', fn);
+  document.addEventListener('keydown', fn);
+}
+function applyBgm(){
+  if(!audioState.bgm || !audioState.bgm_data){
+    bgmArmed = false;
+    stopBgm();
+    renderAudioControls();
+    return;
+  }
+  const el = ensureBgm();
+  if(el.getAttribute('src') !== audioState.bgm_data) el.src = audioState.bgm_data;
+  el.loop = audioState.bgm_loop !== false;
+  el.volume = Math.min(1, sfxVol() * 0.55);
+  let p = null;
+  try{ p = el.play(); }catch(e){ p = null; }
+  if(p && p.then){
+    p.then(()=>{ bgmArmed = false; renderAudioControls(); }).catch(()=>{
+      bgmArmed = true; renderAudioControls(); armBgmOnce();
+    });
+  } else {
+    renderAudioControls();
+  }
+}
+function renderAudioControls(){
+  const r = document.getElementById('au-roll'); if(r) r.checked = !!audioState.roll;
+  const w = document.getElementById('au-win'); if(w) w.checked = !!audioState.win;
+  const v = document.getElementById('au-vol'); if(v) v.value = audioState.volume;
+  const vv = document.getElementById('au-vol-val'); if(vv) vv.textContent = audioState.volume + '%';
+  const b = document.getElementById('au-bgm-btn');
+  if(b) b.textContent = (audioState.bgm && bgmEl && !bgmEl.paused) ? '暂停背景音乐' : '播放背景音乐';
+  const h = document.getElementById('au-bgm-hint');
+  if(h){
+    if(!audioState.bgm_data){ h.textContent = '未设置背景音乐，可上传 mp3/wav/ogg'; }
+    else if(!audioState.bgm){ h.textContent = '当前：' + (audioState.bgm_name || '已上传音乐') + '（已关闭，保存后不播放）'; }
+    else if(bgmArmed){ h.textContent = '当前：' + (audioState.bgm_name || '已上传音乐') + '（点击页面任意位置后自动播放）'; }
+    else { h.textContent = '当前：' + (audioState.bgm_name || '已上传音乐') + '（循环播放中）'; }
+  }
+}
+function onAuToggle(key, on){
+  audioState[key] = !!on;
+  renderAudioControls();
+  unlockAudio();
+  if(key === 'win' && on) playWin();
+  if(key === 'roll' && on) playTick();
+}
+function onAuVolume(v){
+  const n = parseInt(v, 10);
+  audioState.volume = Math.max(0, Math.min(100, isNaN(n) ? 70 : n));
+  if(bgmEl) bgmEl.volume = Math.min(1, sfxVol() * 0.55);
+  renderAudioControls();
+  playTick();
+}
+function pickBgm(){
+  const f = document.getElementById('au-bgm-file');
+  if(f){ f.value = ''; f.click(); }
+}
+function readBgmFile(input){
+  const f = input.files && input.files[0];
+  if(!f) return;
+  if(f.size > 8 * 1024 * 1024){ toast('音乐文件请控制在 8MB 以内', true); return; }
+  const rd = new FileReader();
+  rd.onload = ()=>{
+    audioState.bgm_data = String(rd.result || '');
+    audioState.bgm_name = f.name;
+    audioState.bgm = true;
+    renderAudioControls();
+    applyBgm();
+    toast('已载入背景音乐：' + f.name + '，记得点保存');
+  };
+  rd.onerror = ()=> toast('音乐文件读取失败，请换一个文件', true);
+  rd.readAsDataURL(f);
+}
+function toggleBgm(){
+  if(!audioState.bgm_data){ toast('请先选择背景音乐文件', true); return; }
+  audioState.bgm = !audioState.bgm;
+  renderAudioControls();
+  applyBgm();
+}
+function clearBgm(){
+  audioState.bgm_data = '';
+  audioState.bgm_name = '';
+  audioState.bgm = false;
+  bgmArmed = false;
+  stopBgm();
+  if(bgmEl){ try{ bgmEl.removeAttribute('src'); bgmEl.load(); }catch(e){} }
+  renderAudioControls();
+  toast('已清除背景音乐，记得点保存');
+}
+
+function startScroll(){
+  clearInterval(scrollTimer);
+  const area = document.getElementById('winner-area');
+  const prize = prizes.find(p=>p.id===cur);
+  const n = prize ? Math.min(prize.count, 8) : 1;
+  let tick = 0;
+  scrollTimer = setInterval(()=>{
+    playTick();
+    area.innerHTML = '';
+    for(let i=0;i<n;i++){
+      const d = document.createElement('div');
+      d.className = 'winner-card';
+      d.style.animation = 'none';
+      d.textContent = names.length ? names[Math.floor(Math.random()*names.length)] : '···';
+      area.appendChild(d);
+    }
+    tick++;
+  }, 60);
+}
+
+const sleep = ms => new Promise(r=>setTimeout(r, ms));
+
+async function stopDraw(){
+  if(!running || stopping) return;
+  stopping = true;
+  clearInterval(scrollTimer); scrollTimer = null;
+  const area = document.getElementById('winner-area');
+  const tStart = Date.now();
+
+  // 第一拍：先让滚动中的临时名字淡出，避免被误认为最终结果
+  playStop();
+  area.classList.add('dissolving');
+  await sleep(170);
+  area.classList.remove('showing');
+  area.classList.remove('dissolving');
+  area.innerHTML = '<span class="reveal-hint">正在揭晓…</span>';
+
+  let data;
+  try{
+    data = await apiFetch(API+'/api/draw/stop', {method:'POST'}).then(r=>r.json());
+  }catch(e){
+    running = false; stopping = false;
+    setButtons(false);
+    document.getElementById('running-light').classList.remove('on');
+    area.innerHTML = '<span class="hint">结束抽奖失败，请重试</span>';
+    toast('结束抽奖失败', true);
+    return;
+  }
+
+  // 第二拍：揭晓占位至少停留 300ms，形成明确节拍，避免一闪而过
+  if(Date.now() - tStart < 300) await sleep(300 - (Date.now() - tStart));
+  running = false; stopping = false;
+  setButtons(false);
+  document.getElementById('running-light').classList.remove('on');
+  area.innerHTML = '';
+  if(!data.winners || !data.winners.length){
+    area.innerHTML = '<span class="hint">'+(data.error || data.message || '未产生中奖者')+'</span>';
+  } else {
+    playWin();
+  data.winners.forEach((w, i)=>{
+      const d = document.createElement('div');
+      d.className = 'winner-card';
+      d.style.animationDelay = (i*0.06)+'s';
+      d.innerHTML = w.name + (w.dept ? `<small>${w.dept}</small>` : '');
+      area.appendChild(d);
+    });
+    toast(`「${data.prize.level}」抽出 ${data.winners.length} 人，已移出抽奖池`);
+  }
+  try{
+    await Promise.all([loadPrizes(), loadStatus()]);
+    const cp = prizes.find(p=>p.id === cur);
+    if(cp && (cp.drawn || 0) >= cp.count){
+      cur = null;
+      renderPrizes();
+      toast(`「${cp.level}」已抽满，点击该奖项可查看中奖名单`);
+    }
+  }catch(e){ /* 状态刷新失败不影响已揭晓的结果 */ }
+}
+
+async function resetDraw(){
+  if(!confirm('确定要清空所有中奖记录吗？参与者名单和奖项设置会保留。')) return;
+  await apiFetch(API+'/api/reset', {method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({keep_participants:true, keep_prizes:true})});
+  document.getElementById('winner-area').classList.remove('showing');
+  document.getElementById('winner-area').innerHTML = '<span class="hint">已重置，选择奖项后点击「开始」</span>';
+  cur = null;
+  viewingPrize = null;
+  await Promise.all([loadPrizes(), loadStatus()]);
+  const mask = document.getElementById('settings-mask');
+  if(mask && mask.classList.contains('open')) closeSettings();
+  toast('抽奖记录已重置');
+}
+
+/* ---------- 名单批量导入 ---------- */
+function refreshImportHint(){
+  const el = document.getElementById('import-hint');
+  if(el) el.textContent = '当前名单 ' + names.length + ' 人';
+}
+function pickImportFile(){
+  const f = document.getElementById('import-file');
+  if(f){ f.value = ''; f.click(); }
+}
+function readImportFile(input){
+  const f = input.files && input.files[0];
+  if(!f) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    const ta = document.getElementById('import-text');
+    if(ta) ta.value = String(reader.result || '').replace(/^\ufeff/, '');
+    toast('文件已读入，点「导入名单」生效');
+  };
+  reader.onerror = ()=>{ toast('文件读取失败', true); };
+  reader.readAsText(f, 'utf-8');
+}
+function clearImportText(){
+  const ta = document.getElementById('import-text');
+  if(ta) ta.value = '';
+}
+function parseImportText(text){
+  const rows = [];
+  String(text || '').split(/\r?\n/).forEach(line=>{
+    let s = line.replace(/\ufeff/g, '').trim();
+    if(!s) return;
+    let parts;
+    if(s.indexOf('\t') >= 0) parts = s.split('\t');
+    else if(/[,，]/.test(s)) parts = s.split(/[,，]/);
+    else parts = s.split(/\s+/);
+    const clean = v=>String(v || '').trim().replace(/^["']|["']$/g, '').trim();
+    let name = clean(parts[0]);
+    let dept = clean(parts[1]);
+    if(!name) return;
+    if(/^(姓名|名字|name)$/i.test(name)) return;              // 跳过表头
+    if(/^\d+$/.test(name) && parts.length > 1){                // 序号,姓名,部门
+      name = clean(parts[1]); dept = clean(parts[2]);
+    }
+    if(!name) return;
+    rows.push({name: name, department: dept});
+  });
+  return rows;
+}
+async function doImport(){
+  const ta = document.getElementById('import-text');
+  const rows = parseImportText(ta ? ta.value : '');
+  if(!rows.length){ toast('没有解析到姓名，请每行填一人', true); return; }
+  let exist = [];
+  try{ exist = await apiFetch(API + '/api/participants').then(r=>r.json()); }catch(e){ exist = []; }
+  const seen = {};
+  (exist || []).forEach(p=>{ seen[(p.name || '') + '\u0001' + (p.department || '')] = 1; });
+  const items = [];
+  let dup = 0;
+  rows.forEach(r=>{
+    const k = r.name + '\u0001' + (r.department || '');
+    if(seen[k]){ dup++; return; }
+    seen[k] = 1;
+    items.push(r);
+  });
+  if(!items.length){ toast('这 ' + rows.length + ' 条都已在名单中，未重复导入', true); return; }
+  try{
+    const resp = await apiFetch(API + '/api/participants', {method: 'POST',
+      headers: {'Content-Type': 'application/json'}, body: JSON.stringify({items: items})});
+    const data = await resp.json();
+    if(!resp.ok){ toast(data.error || '导入失败', true); return; }
+    await Promise.all([loadNames(), loadStatus()]);
+    refreshImportHint();
+    if(ta) ta.value = '';
+    toast('导入成功：新增 ' + (data.added || 0) + ' 人，名单共 ' + (data.total || 0) + ' 人'
+      + (dup ? ('，跳过重复 ' + dup + ' 条') : ''));
+  }catch(e){
+    toast('导入失败，请检查服务是否运行', true);
+  }
+}
+
+/* ---------- 奖项设置 ---------- */
+/* ---------- 抽奖页面背景：预设 / 纯色 / 上传图片 ---------- */
+const BG_PRESETS = {
+  star:     'radial-gradient(ellipse at top,#2a1a3e,#1a1a2e 60%,#0d0d18)',
+  festival: 'linear-gradient(160deg,#3d0b12,#7a1220 45%,#20050a)',
+  royal:    'linear-gradient(160deg,#101a44,#1b2a6b 55%,#070b1c)',
+  emerald:  'linear-gradient(160deg,#06271f,#0d4235 55%,#031210)',
+  gold:     'radial-gradient(ellipse at top,#3a2a10,#1d1508 65%,#0a0703)',
+  dawn:     'linear-gradient(160deg,#2b1740,#6b2a52 45%,#170a1a)',
+  paper:    'linear-gradient(160deg,#f7f4ec,#e3ddcf)',
+  black:    '#0b0b0f'
+};
+const BG_NAMES = {star:'星空紫',festival:'喜庆红',royal:'商务蓝',emerald:'墨绿',gold:'鎏金',dawn:'晚霞',paper:'素白',black:'纯黑'};
+let bgState = {mode:'preset', preset:'star', color:'#101020', image:'', dim:0};
+
+function bgToCss(bg){
+  if(bg.mode === 'image' && bg.image) return 'url("' + bg.image + '")';
+  if(bg.mode === 'solid' && bg.color) return bg.color;
+  return BG_PRESETS[bg.preset] || BG_PRESETS.star;
+}
+function paintBgBox(el, bg){
+  if(!el) return;
+  const css = bgToCss(bg);
+  if(css.indexOf('url(') === 0){
+    el.style.background = 'transparent';
+    el.style.backgroundImage = css;
+  }else{
+    el.style.backgroundImage = '';
+    el.style.background = css;
+  }
+  el.style.backgroundSize = 'cover';
+  el.style.backgroundPosition = 'center';
+  el.style.backgroundRepeat = 'no-repeat';
+  el.style.setProperty('--bg-dim', ((bg.dim || 0) / 100));
+}
+function applyBackground(bg){
+  bg = bg || bgState;
+  paintBgBox(document.getElementById('page-bg'), bg);
+  paintBgBox(document.getElementById('bg-preview'), bg);
+  renderBgSwatches();
+  const dEl = document.getElementById('bg-dim');
+  if(dEl) dEl.value = String(bg.dim || 0);
+  const dVal = document.getElementById('bg-dim-val');
+  if(dVal) dVal.textContent = (bg.dim || 0) + '%';
+  const cEl = document.getElementById('bg-color');
+  if(cEl && bg.color) cEl.value = bg.color;
+}
+function renderBgSwatches(){
+  const box = document.getElementById('bg-swatches');
+  if(!box) return;
+  box.innerHTML = '';
+  Object.keys(BG_PRESETS).forEach(k=>{
+    const b = document.createElement('button');
+    b.className = 'bg-swatch' + (bgState.mode === 'preset' && bgState.preset === k ? ' active' : '');
+    b.style.background = BG_PRESETS[k];
+    b.title = BG_NAMES[k] || k;
+    b.onclick = ()=>selectBgPreset(k);
+    box.appendChild(b);
+  });
+}
+function selectBgPreset(k){ bgState.mode = 'preset'; bgState.preset = k; applyBackground(); }
+function onBgColor(v){ bgState.color = v; }
+function useBgColor(){
+  const el = document.getElementById('bg-color');
+  if(el && el.value) bgState.color = el.value;
+  bgState.mode = 'solid';
+  applyBackground();
+  toast('已切换到纯色背景，点「保存」后生效');
+}
+function onBgDim(v){ bgState.dim = parseInt(v, 10) || 0; applyBackground(); }
+function clearBg(){ bgState = {mode:'preset', preset:'star', color:'#101020', image:'', dim:0}; applyBackground(); }
+function pickBgImage(){ const f = document.getElementById('bg-file'); if(f) f.click(); }
+function readBgFile(input){
+  const file = input && input.files && input.files[0];
+  if(!file) return;
+  if(!/^image\//.test(file.type)){ toast('请选择图片文件', true); input.value = ''; return; }
+  if(file.size > 24 * 1024 * 1024){ toast('图片超过 24MB，请换一张小一点的', true); input.value = ''; return; }
+  const BG_RAW_LIMIT = 24000 * 1024;   // dataURL 长度上限（与后端 BG_IMAGE_MAX 对应）
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    const img = new Image();
+    img.onload = ()=>{
+      try{
+        const srcW = img.width || 0, srcH = img.height || 0;
+        // 大屏投影遵循「原图优先」：分辨率够高且体积不超标时直接原样上传，避免二次重编码损失
+        const raw = String(reader.result || '');
+        if(srcW >= 1600 && raw.length <= BG_RAW_LIMIT){
+          bgState.image = raw;
+          bgState.mode = 'image';
+          applyBackground();
+          toast('背景图已选用（原图直传 ' + srcW + '×' + srcH + '），点「保存」后持久生效');
+          input.value = '';
+          return;
+        }
+        // 仅在超大分辨率/超大体积时才缩放，且保留高分辨率与高质量
+        const maxW = 3840;
+        const scale = Math.min(1, maxW / Math.max(1, srcW));
+        const w = Math.max(1, Math.round(srcW * scale));
+        const h = Math.max(1, Math.round(srcH * scale));
+        const cv = document.createElement('canvas');
+        cv.width = w; cv.height = h;
+        const cx = cv.getContext('2d');
+        cx.imageSmoothingEnabled = true;
+        cx.imageSmoothingQuality = 'high';
+        cx.drawImage(img, 0, 0, w, h);
+        let data = cv.toDataURL('image/jpeg', 0.95);
+        if(data.length > BG_RAW_LIMIT) data = cv.toDataURL('image/jpeg', 0.88);
+        if(data.length > BG_RAW_LIMIT){ toast('图片压缩后仍过大，请换一张', true); input.value = ''; return; }
+        bgState.image = data;
+        bgState.mode = 'image';
+        applyBackground();
+        toast('背景图已选用（' + w + '×' + h + ' 高保真），点「保存」后持久生效');
+      }catch(e){ toast('图片处理失败', true); }
+      input.value = '';
+    };
+    img.onerror = ()=>{ toast('图片读取失败', true); input.value = ''; };
+    img.src = reader.result;
+  };
+  reader.onerror = ()=>{ toast('图片读取失败', true); input.value = ''; };
+  reader.readAsDataURL(file);
+}
+
+let firstRunGuide = false;   // 是否处于首次启动引导
+let firstRunPin = '';        // 首次引导阶段由服务端回显的当前口令
+function applyTitle(title){
+  currentTitle = (title || '').trim() || '年会抽奖';
+  const h = document.getElementById('main-title');
+  if(h) h.textContent = '🎉 ' + currentTitle + ' 🎉';
+  document.title = currentTitle;
+}
+function buildRegLink(){
+  const base = lanBase || (function(){ try{ return location.origin.replace(/\/$/,''); }catch(e){ return ''; } })();
+  return (base ? base.replace(/\/$/,'') : '') + '/mobile.html';
+}
+function legacyCopy(text){
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position='fixed'; ta.style.top='-1000px'; ta.style.opacity='0';
+  document.body.appendChild(ta);
+  ta.focus(); ta.select(); ta.setSelectionRange(0, text.length);
+  let ok = false;
+  try{ ok = document.execCommand('copy'); }catch(e){ ok = false; }
+  ta.remove();
+  return ok;
+}
+async function copyRegLink(){
+  const v = (document.getElementById('reg-link')||{}).value || buildRegLink();
+  let ok = false;
+  if(navigator.clipboard && window.isSecureContext){
+    try{ await navigator.clipboard.writeText(v); ok = true; }catch(e){ ok = false; }
+  }
+  if(!ok) ok = legacyCopy(v);
+  if(ok){ toast('报名链接已复制'); }
+  else {
+    const el = document.getElementById('reg-link');
+    if(el){ el.focus(); el.select(); }
+    toast('已选中链接，按 Ctrl+C 复制', true);
+  }
+}
+function openRegLink(){
+  const v = (document.getElementById('reg-link')||{}).value || buildRegLink();
+  window.open(v, '_blank');
+}
+function openSettings(isGuide){
+  editRows = prizes.map(p=>({id:p.id, level:p.level, count:p.count}));
+  renderEditList();
+  firstRunGuide = !!isGuide;
+  applyBackground();
+  const tEl = document.getElementById('evt-title');
+  if(tEl) tEl.value = currentTitle;
+  const pinEl = document.getElementById('admin-pin');
+  if(pinEl){
+    pinEl.value = firstRunGuide ? firstRunPin : '';
+    pinEl.placeholder = firstRunGuide ? '请输入 4-20 位管理口令（首次必填）' : '留空=不修改；填写 4-20 位新口令';
+  }
+  const pinFirstEl = document.getElementById('pin-first');
+  if(pinFirstEl){
+    if(firstRunGuide){
+      pinFirstEl.style.display = '';
+      pinFirstEl.textContent = '首次使用：在此设置管理口令，与奖项一起保存后生效。'
+        + (firstRunPin ? '（当前口令 ' + firstRunPin + '，可直接使用，也可改成自己好记的）' : '');
+    }else{
+      pinFirstEl.style.display = 'none';
+    }
+  }
+  refreshImportHint();
+  loadStatus().catch(()=>{});
+  const rEl = document.getElementById('reg-link');
+  if(rEl) rEl.value = buildRegLink();
+  const hintEl = document.getElementById('reg-hint');
+  if(hintEl){
+    hintEl.textContent = lanBase
+      ? '手机连同一 WiFi，用此地址填写姓名部门即可报名；手机用流量时，改用下方“访问地址”中的公网/内网地址替换前缀。'
+      : '手机与电脑连同一网络时，用此地址填写姓名部门即可报名。';
+  }
+  const mask = document.getElementById('settings-mask');
+  mask.classList.add('open');
+  const old = mask.querySelector('.first-run-banner');
+  if(old) old.remove();
+  if(firstRunGuide){
+    const banner = document.createElement('div');
+    banner.className = 'first-run-banner';
+    banner.textContent = '首次使用：请先设置管理口令，再确认活动名称、手机报名入口与各奖项人数（人数=该奖项总名额/抽取次数），保存后即可开始抽奖。为方便一屏配完，首次引导期间可免口令操作；未设置口令前，能访问本地址的人都能进入控制台。';
+    // 设置面板改成了「标题固定 + 内容区滚动 + 底部按钮固定」三段式，
+    // 横幅要插到内容区顶部，不能再按设置面板直接插（父节点不一致会抛错）。
+    const tip = mask.querySelector('.settings-tip');
+    const host = (tip && tip.parentNode) || mask.querySelector('.settings-body') || mask.querySelector('.settings-panel');
+    if(host){
+      if(tip && tip.parentNode === host) host.insertBefore(banner, tip);
+      else host.insertBefore(banner, host.firstChild);
+    }
+  }
+}
+function closeSettings(){
+  document.getElementById('settings-mask').classList.remove('open');
+  if(firstRunGuide){
+    firstRunGuide = false;
+    // 首次引导未完成就关闭：不写 first_run=false（否则会被未知的初始口令挡在外面），
+    // 下次打开会继续弹出引导；同时把当前口令记到本机，先能进控制台。
+    if(firstRunPin) setPin(firstRunPin);
+    toast('尚未完成初始化：设置口令并保存后才会生效，下次打开会继续提示');
+  }
+}
+function renderEditList(){
+  const box = document.getElementById('prize-list');
+  box.innerHTML = '';
+  if(!editRows.length){
+    box.innerHTML = '<div style="opacity:.4;text-align:center;padding:30px">暂无奖项，请点击「添加奖项」</div>';
+    return;
+  }
+  editRows.forEach((row, i)=>{
+    const div = document.createElement('div');
+    div.className = 'prize-row';
+    div.innerHTML = `
+      <div class="idx">${i+1}</div>
+      <input class="nm" type="text" value="${row.level}" placeholder="奖项名称"
+             oninput="editRows[${i}].level=this.value">
+      <input type="number" min="1" value="${row.count}" placeholder="人数"
+             oninput="editRows[${i}].count=this.value">
+      <div class="ops">
+        <button class="mini-btn" onclick="moveRow(${i},-1)" ${i===0?'disabled':''}>↑</button>
+        <button class="mini-btn" onclick="moveRow(${i},1)" ${i===editRows.length-1?'disabled':''}>↓</button>
+        <button class="mini-btn del" onclick="delRow(${i})">✕</button>
+      </div>`;
+    box.appendChild(div);
+  });
+}
+function moveRow(i, dir){
+  const j = i + dir;
+  if(j < 0 || j >= editRows.length) return;
+  [editRows[i], editRows[j]] = [editRows[j], editRows[i]];
+  renderEditList();
+}
+function delRow(i){
+  editRows.splice(i,1);
+  renderEditList();
+}
+function addPrizeRow(){
+  editRows.push({id:'', level:'新奖项', count:1});
+  renderEditList();
+}
+async function resetPrizes(){
+  if(!confirm('恢复为默认奖项配置？当前编辑内容将丢失。')) return;
+  const data = await apiFetch(API+'/api/prizes/reset', {method:'POST'}).then(r=>r.json());
+  editRows = data.prizes.map(p=>({id:p.id, level:p.level, count:p.count}));
+  renderEditList();
+  toast('已恢复默认配置，记得点击保存');
+}
+async function savePrizes(){
+  const payload = editRows.map(r=>({
+    id: r.id || '',
+    level: String(r.level||'').trim(),
+    count: parseInt(r.count, 10) || 0
+  }));
+  if(!payload.length){ toast('请至少保留一个奖项', true); return; }
+  for(let i=0;i<payload.length;i++){
+    if(!payload[i].level){ toast(`第 ${i+1} 个奖项名称不能为空`, true); return; }
+    if(payload[i].count < 1){ toast(`「${payload[i].level}」人数至少为 1`, true); return; }
+  }
+  const newTitle = ((document.getElementById('evt-title')||{}).value || '').trim();
+  const newPin = ((document.getElementById('admin-pin')||{}).value || '').trim();
+  if(firstRunGuide && !newPin){
+    toast('首次使用请先设置管理口令（4-20 位）', true);
+    const pe = document.getElementById('admin-pin'); if(pe) pe.focus();
+    return;
+  }
+  if(newPin && (newPin.length < 4 || newPin.length > 20)){
+    toast('管理口令需为 4-20 位', true); return;
+  }
+  const resp = await apiFetch(API+'/api/prizes', {method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({prizes: payload})});
+  const data = await resp.json();
+  if(!resp.ok){ toast(data.error || '保存失败', true); return; }
+  const cfgBody = {title: newTitle || currentTitle, background: bgState, audio: audioState};
+  if(newPin) cfgBody.admin_pin = newPin;
+  try{
+    const cfgResp = await apiFetch(API+'/api/config', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(cfgBody)});
+    const cfg = await cfgResp.json();
+    if(!cfgResp.ok){ toast(cfg.error || '设置保存失败', true); return; }
+    if(newPin){ setPin(newPin); toast('管理口令已更新'); }
+    applyTitle(cfg && cfg.title ? cfg.title : (newTitle || currentTitle));
+  }catch(e){ applyTitle(newTitle || currentTitle); }
+  closeSettings();
+  await Promise.all([loadPrizes(), loadStatus()]);
+  toast('设置已保存');
+}
+
+async function init(){
+  await Promise.all([loadPrizes(), loadStatus(), loadNames()]);
+  try{
+    const cfg = await apiFetch(API+'/api/config').then(r=>r.json());
+    if(cfg){
+      if(cfg.title) applyTitle(cfg.title);
+      if(cfg.background) bgState = Object.assign(bgState, cfg.background);
+      if(cfg.audio) audioState = Object.assign(audioState, cfg.audio);
+      renderAudioControls();
+      applyBgm();
+      applyBackground();
+      if(cfg.first_run){ firstRunPin = cfg.pin_preview || ''; openSettings(true); }
+    }
+  }catch(e){ console.error(e); }
+}
+async function boot(){
+  // 首次启动：初始化（管理口令 + 奖项）未完成时不拦口令，直接进首屏引导，
+  // 让口令和奖项在同一个弹窗里一次配完。
+  let firstRun = false;
+  try{
+    const cfg0 = await apiFetch(API+'/api/config').then(r=>r.json());
+    firstRun = !!(cfg0 && cfg0.first_run);
+  }catch(e){ firstRun = false; }
+  if(firstRun){ hideLogin(); await init(); return; }
+  let needPin = true;
+  try{
+    const st = await apiFetch(API+'/api/status').then(r=>r.json());
+    needPin = !!st.pin_required;
+  }catch(e){ needPin = true; }
+  if(!needPin){ clearPin(); hideLogin(); await init(); return; }
+  const saved = getPin();
+  if(saved && await verifyPin(saved)){ hideLogin(); await init(); return; }
+  clearPin();
+  showLogin('');
+}
+boot().catch(e=>{ console.error(e); showLogin('加载失败，请检查服务是否运行'); });
+setInterval(()=>{ if(!running) loadStatus().catch(()=>{}); }, 20000);
+</script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>年会抽奖 - 中奖名单</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:"Microsoft YaHei","PingFang SC",sans-serif;background:radial-gradient(ellipse at top,#2a1a3e,#1a1a2e 60%,#0d0d18);color:#fff;min-height:100vh}
+header{background:linear-gradient(135deg,#e94560,#c23152);padding:22px 40px;text-align:center;box-shadow:0 4px 24px rgba(0,0,0,.35)}
+header h1{font-size:1.9rem;letter-spacing:.15em}
+header .sub{opacity:.9;font-size:.88rem;margin-top:6px}
+.wrap{max-width:1000px;margin:0 auto;padding:28px 20px 60px}
+.group{margin-bottom:28px;background:rgba(255,255,255,.04);border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,.08)}
+.group-head{display:flex;justify-content:space-between;align-items:center;padding:14px 22px;background:rgba(233,69,96,.18)}
+.group-head h2{font-size:1.2rem;color:#ffc93c}
+.group-head .num{font-size:.85rem;opacity:.8}
+table{width:100%;border-collapse:collapse}
+th{background:rgba(255,255,255,.05);padding:11px;font-size:.85rem;font-weight:600;text-align:left;opacity:.85}
+td{padding:11px 22px;border-bottom:1px solid rgba(255,255,255,.06);font-size:.95rem}
+tr:last-child td{border-bottom:none}
+tr:nth-child(even){background:rgba(255,255,255,.02)}
+.name{font-weight:700;color:#ffd700}
+.empty{text-align:center;padding:70px 20px;opacity:.45;font-size:1.05rem}
+.toolbar{display:flex;justify-content:center;gap:16px;margin-top:8px}
+a.btn{display:inline-block;color:#ffc93c;text-decoration:none;border:1px solid rgba(255,201,60,.45);padding:11px 28px;border-radius:10px;transition:all .2s;font-size:.92rem}
+a.btn:hover{background:rgba(255,201,60,.12)}
+.summary{text-align:center;margin-bottom:22px;font-size:.95rem;opacity:.75}
+</style>
+</head>
+<body>
+<header>
+  <h1>🏆 年会中奖名单</h1>
+  <div class="sub" id="sub">加载中...</div>
+</header>
+<div class="wrap">
+  <div class="summary" id="summary"></div>
+  <div id="content" class="empty">加载中...</div>
+  <div class="toolbar">
+    <a class="btn" href="./index.html">← 返回抽奖大屏</a>
+  </div>
+</div>
+<script>
+const API = location.origin;
+async function load(){
+  const [results, participants] = await Promise.all([
+    fetch(API+'/api/results').then(r=>r.json()),
+    fetch(API+'/api/participants').then(r=>r.json())
+  ]);
+  const box = document.getElementById('content');
+  document.getElementById('summary').textContent =
+    `共 ${participants.length} 人参与　|　已产生 ${results.length} 位中奖者`;
+  if(!results.length){ box.className='empty'; box.textContent='暂无中奖记录'; return; }
+  const pMap = {}; participants.forEach(p=>pMap[p.id]=p);
+  // 按奖项分组，保持出现顺序
+  const groups = []; const gMap = {};
+  results.forEach(r=>{
+    if(!gMap[r.prize_level]){ gMap[r.prize_level] = {level:r.prize_level, items:[]}; groups.push(gMap[r.prize_level]); }
+    gMap[r.prize_level].items.push(r);
+  });
+  box.className = '';
+  box.innerHTML = groups.map(g=>{
+    const rows = g.items.map((r,i)=>{
+      const p = pMap[r.participant_id] || {};
+      const t = r.timestamp ? new Date(r.timestamp.replace(' ','T')).toLocaleString('zh-CN') : '-';
+      return `<tr><td>${i+1}</td><td class="name">${p.name||r.participant_id}</td><td>${p.department||'-'}</td><td>${t}</td></tr>`;
+    }).join('');
+    return `<div class="group">
+      <div class="group-head"><h2>${g.level}</h2><span class="num">${g.items.length} 人</span></div>
+      <table><thead><tr><th style="width:60px">序号</th><th>姓名</th><th>部门</th><th style="width:190px">中奖时间</th></tr></thead>
+      <tbody>${rows}</tbody></table></div>`;
+  }).join('');
+}
+load().catch(e=>{
+  document.getElementById('content').textContent = '加载失败，请确认服务已启动';
+  console.error(e);
+});
+</script>
+</body>
+</html>

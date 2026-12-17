@@ -1,0 +1,49 @@
+{
+  "participants": [],
+  "drawn_ids": [],
+  "results": [],
+  "prizes": [
+    {
+      "id": "prize_3",
+      "level": "三等奖",
+      "count": 30
+    },
+    {
+      "id": "prize_2",
+      "level": "二等奖",
+      "count": 15
+    },
+    {
+      "id": "prize_1",
+      "level": "一等奖",
+      "count": 5
+    },
+    {
+      "id": "grand_prize",
+      "level": "特等奖",
+      "count": 1
+    }
+  ],
+  "settings": {
+    "allow_repeat": false,
+    "title": "年会抽奖",
+    "audio": {
+      "roll": true,
+      "win": true,
+      "bgm": false,
+      "volume": 70,
+      "bgm_data": "",
+      "bgm_name": "",
+      "bgm_loop": true
+    },
+    "background": {
+      "mode": "preset",
+      "preset": "star",
+      "color": "",
+      "image": "",
+      "dim": 0
+    }
+  },
+  "admin_pin": "",
+  "first_run": true
+}
